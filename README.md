@@ -110,6 +110,16 @@ POSTGRES_PASSWORD=rindexer
 
 This will work with the default commands we run below. If you wish to change your database, you may change your endpoints.
 
+
+## Foundry compilation
+
+### Build
+
+```shell
+$ forge build --via-ir
+```
+
+
 ## Running the Application
 
 The application requires three components running in parallel:
