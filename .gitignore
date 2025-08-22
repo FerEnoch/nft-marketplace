@@ -42,3 +42,6 @@ next-env.d.ts
 broadcast/
 .env.local
 .example.request
+
+# rindexer data
+marketplaceIndexer/generated_csv/** 

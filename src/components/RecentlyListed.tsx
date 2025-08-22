@@ -1,10 +1,16 @@
-import { useQuery } from "@tanstack/react-query"
-import { useMemo } from "react"
-import NFTBox from "./NFTBox"
 import Link from "next/link"
+import NFTBox from "./NFTBox"
+import { useFetchListedNft } from "@/hooks/useFetchListedNft"
 
 // Main component that uses the custom hook
 export default function RecentlyListedNFTs() {
+    const { data, isLoading, isError } = useFetchListedNft()
+
+    if (isLoading) return <div>Loading...</div>
+    if (isError) return <div>Error loading NFTs</div>
+
+    console.log("NFTs data:", data)
+
     return (
         <div className="container mx-auto px-4 py-8">
             <div className="mt-8 text-center">
