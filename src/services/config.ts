@@ -1,3 +1,3 @@
 export const config = {
-    LOCAL_INDEXER_ENDPOINT: "http://localhost:3001/graphql",
+    LOCAL_INDEXER_ENDPOINT: "/api/graphql",
 }

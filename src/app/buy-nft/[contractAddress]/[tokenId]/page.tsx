@@ -13,6 +13,7 @@ import {
 import { ConnectButton } from "@rainbow-me/rainbowkit"
 import { chainsToContracts, erc20Abi, marketplaceAbi } from "@/constants"
 import NFTBox from "@/components/NFTBox"
+import { useQueryClient } from "@tanstack/react-query"
 
 export default function BuyNftPage() {
     const router = useRouter()
@@ -22,7 +23,7 @@ export default function BuyNftPage() {
     }
     const { address } = useAccount()
     const chainId = useChainId()
-
+    const queryClient = useQueryClient()
     const marketplaceAddress =
         (chainsToContracts[chainId]?.nftMarketplace as `0x${string}`) || "0x"
     const usdcAddress = (chainsToContracts[chainId]?.usdc as `0x${string}`) || "0x"
@@ -109,13 +110,18 @@ export default function BuyNftPage() {
 
     // Redirect to home if purchase is successful
     useEffect(() => {
-        if (step === 3 && isPurchaseSuccess) {
-            const timer = setTimeout(() => {
-                router.push("/")
-            }, 5000)
-
-            return () => clearTimeout(timer)
+        let timer: NodeJS.Timeout
+        async function redirectToHome() {
+            if (step === 3 && isPurchaseSuccess) {
+                console.log("purging recentNFTs")
+                await queryClient.invalidateQueries({ queryKey: ["recentNFTs"] })
+                timer = setTimeout(() => {
+                    router.push("/")
+                }, 5000)
+            }
         }
+        redirectToHome()
+        return () => clearTimeout(timer)
     }, [step, isPurchaseSuccess, router])
 
     // Check if the current user is the seller

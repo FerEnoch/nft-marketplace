@@ -1,7 +1,8 @@
 // components/ListNftForm.tsx
 "use client"
 
-import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 import {
     useAccount,
     useChainId,
@@ -9,17 +10,18 @@ import {
     useReadContract,
     useWaitForTransactionReceipt,
 } from "wagmi"
-import { parseEther } from "viem"
 import { chainsToContracts, nftAbi, marketplaceAbi } from "@/constants"
 import NFTBox from "@/components/NFTBox"
 import { addDecimalsToPrice } from "../utils/formatPrice"
+import { useQueryClient } from "@tanstack/react-query"
 
 export default function ListNftForm() {
+    const router = useRouter()
     const { address } = useAccount()
     const chainId = useChainId()
     const marketplaceAddress =
         (chainsToContracts[chainId]?.nftMarketplace as `0x${string}`) || "0x"
-
+    const queryClient = useQueryClient()
     const [nftAddress, setNftAddress] = useState("")
     const [tokenId, setTokenId] = useState("")
     const [price, setPrice] = useState("")
@@ -111,6 +113,22 @@ export default function ListNftForm() {
             console.error("Error listing NFT:", error)
         }
     }
+
+    // Redirect to home if listing is successful
+    useEffect(() => {
+        let timer: NodeJS.Timeout
+        async function redirectToHome() {
+            if (step === 4 && isListingSuccess) {
+                console.log("purging recentNFTs")
+                await queryClient.invalidateQueries({ queryKey: ["recentNFTs"] })
+                timer = setTimeout(() => {
+                    router.push("/")
+                }, 5000)
+            }
+        }
+        redirectToHome()
+        return () => clearTimeout(timer)
+    }, [step, isListingSuccess, router])
 
     return (
         <div className="bg-white rounded-xl shadow-sm border border-zinc-200 p-6">

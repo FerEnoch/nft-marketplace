@@ -1,6 +1,6 @@
 import { config } from "./config"
 
-export async function queryNFTs(query: string) {
+export async function queryNFTs(query: string): Promise<NFTQueryType> {
     const response = await fetch(config.LOCAL_INDEXER_ENDPOINT, {
         method: "POST",
         headers: {
