@@ -14,6 +14,7 @@ import { ConnectButton } from "@rainbow-me/rainbowkit"
 import { chainsToContracts, erc20Abi, marketplaceAbi } from "@/constants"
 import NFTBox from "@/components/NFTBox"
 import { useQueryClient } from "@tanstack/react-query"
+import { useCheckCompliance } from "@/hooks/useCheckCompliance"
 
 export default function BuyNftPage() {
     const router = useRouter()
@@ -78,7 +79,7 @@ export default function BuyNftPage() {
 
     // Handle approve token
     const handleApprove = async () => {
-        if (!price) return
+        if (!price || !isCompliant) return
 
         try {
             await approveToken({
@@ -95,6 +96,8 @@ export default function BuyNftPage() {
 
     // Handle buy NFT
     const handleBuy = async () => {
+        if (!isCompliant) return
+
         try {
             await buyNft({
                 abi: marketplaceAbi,
@@ -129,6 +132,13 @@ export default function BuyNftPage() {
 
     const chainSupported =
         chainId in chainsToContracts && chainsToContracts[chainId]?.nftMarketplace !== undefined
+
+    // Check compliance for the current user
+    const {
+        isCompliant,
+        isLoading: isComplianceLoading,
+        error: complianceError,
+    } = useCheckCompliance(address)
 
     return (
         <div className="min-h-screen bg-zinc-50 flex flex-col">
@@ -183,6 +193,34 @@ export default function BuyNftPage() {
                                 Back to Home
                             </button>
                         </div>
+                    ) : isComplianceLoading ? (
+                        <div className="p-8 bg-white rounded-xl shadow-sm border border-zinc-200 text-center">
+                            <p className="text-lg text-zinc-600">Checking compliance...</p>
+                        </div>
+                    ) : complianceError ? (
+                        <div className="p-8 bg-white rounded-xl shadow-sm border border-zinc-200 text-center">
+                            <p className="text-lg text-red-600 mb-4">
+                                Error checking compliance: {complianceError}
+                            </p>
+                            <button
+                                onClick={() => router.push("/")}
+                                className="py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none"
+                            >
+                                Back to Home
+                            </button>
+                        </div>
+                    ) : isCompliant === false ? (
+                        <div className="p-8 bg-white rounded-xl shadow-sm border border-zinc-200 text-center">
+                            <p className="text-lg text-red-600 mb-4">
+                                Your address is not compliant and cannot purchase NFTs.
+                            </p>
+                            <button
+                                onClick={() => router.push("/")}
+                                className="py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none"
+                            >
+                                Back to Home
+                            </button>
+                        </div>
                     ) : (
                         <div className="bg-white rounded-xl shadow-sm border border-zinc-200 p-6">
                             {step === 1 && (
@@ -229,13 +267,20 @@ export default function BuyNftPage() {
                                             <div className="pt-4">
                                                 <button
                                                     onClick={handleApprove}
-                                                    className="w-full py-3 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                                                    disabled={isApprovalPending}
+                                                    className="w-full py-3 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                                    disabled={isApprovalPending || !isCompliant}
                                                 >
                                                     {isApprovalPending
                                                         ? "Approving..."
                                                         : "Approve Payment Token"}
                                                 </button>
+
+                                                {!isCompliant && (
+                                                    <div className="p-4 bg-yellow-50 text-yellow-700 rounded-md mt-4">
+                                                        Compliance check required before
+                                                        purchasing.
+                                                    </div>
+                                                )}
 
                                                 {approvalError && (
                                                     <div className="p-4 bg-red-50 text-red-700 rounded-md mt-4">
@@ -271,8 +316,10 @@ export default function BuyNftPage() {
                                                 <div className="md:w-2/3 space-y-4">
                                                     <button
                                                         onClick={handleBuy}
-                                                        className="w-full py-3 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                                                        disabled={isPurchasePending}
+                                                        className="w-full py-3 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                                        disabled={
+                                                            isPurchasePending || !isCompliant
+                                                        }
                                                     >
                                                         {isPurchasePending
                                                             ? "Processing..."

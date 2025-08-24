@@ -14,6 +14,7 @@ import { chainsToContracts, nftAbi, marketplaceAbi } from "@/constants"
 import NFTBox from "@/components/NFTBox"
 import { addDecimalsToPrice } from "../utils/formatPrice"
 import { useQueryClient } from "@tanstack/react-query"
+import { useCheckCompliance } from "@/hooks/useCheckCompliance"
 
 export default function ListNftForm() {
     const router = useRouter()
@@ -26,6 +27,9 @@ export default function ListNftForm() {
     const [tokenId, setTokenId] = useState("")
     const [price, setPrice] = useState("")
     const [step, setStep] = useState(1) // 1: Form Input, 2: Preview, 3: Approval, 4: Listing
+
+    // Check compliance for the current user
+    const { isCompliant } = useCheckCompliance(address)
 
     // For NFT owner verification
     const { data: ownerData } = useReadContract({
@@ -81,7 +85,7 @@ export default function ListNftForm() {
 
     // Handle approve NFT for marketplace
     const handleApprove = async () => {
-        if (!nftAddress || !tokenId) return
+        if (!nftAddress || !tokenId || !isCompliant) return
 
         try {
             await approveNft({
@@ -98,7 +102,7 @@ export default function ListNftForm() {
 
     // Handle list NFT
     const handleList = async () => {
-        if (!nftAddress || !tokenId || !price) return
+        if (!nftAddress || !tokenId || !price || !isCompliant) return
 
         try {
             const formattedPrice = addDecimalsToPrice(price)
@@ -213,12 +217,18 @@ export default function ListNftForm() {
                                 </button>
                                 <button
                                     onClick={handleApprove}
-                                    className="flex-1 py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                                    disabled={isApprovalPending}
+                                    className="flex-1 py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                    disabled={isApprovalPending || !isCompliant}
                                 >
                                     {isApprovalPending ? "Approving..." : "Approve NFT"}
                                 </button>
                             </div>
+
+                            {!isCompliant && (
+                                <div className="p-4 bg-yellow-50 text-yellow-700 rounded-md mt-4">
+                                    Compliance check required before listing NFTs.
+                                </div>
+                            )}
 
                             {approvalError && (
                                 <div className="p-4 bg-red-50 text-red-700 rounded-md mt-4">
@@ -250,8 +260,8 @@ export default function ListNftForm() {
 
                             <button
                                 onClick={handleList}
-                                className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                                disabled={isListingPending}
+                                className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                disabled={isListingPending || !isCompliant}
                             >
                                 {isListingPending ? "Listing..." : "List NFT for Sale"}
                             </button>

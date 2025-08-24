@@ -45,3 +45,6 @@ broadcast/
 
 # rindexer data
 marketplaceIndexer/generated_csv/** 
+
+#Ignore vscode AI rules
+.github/instructions/codacy.instructions.md
